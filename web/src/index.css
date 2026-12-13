@@ -1,0 +1,149 @@
+html,
+body,
+#root {
+    height: 100%;
+    margin: 0;
+}
+
+/*
+ * DROPDOWNS KLAR ALS DROPDOWN (2026-11-17: die Optionen sahen aus
+ * wie das Textfeld, das sie gerade verdecken): abgesetzter Hintergrund,
+ * Rand in der Primärfarbe, deutlicher Schatten; Optionen mit Hover-Fläche.
+ * Gilt für Select/Autocomplete/MultiSelect/TagsInput (Combobox) und Menüs.
+ */
+/*
+ * VERSTÄRKT (2026-11-28: beide Flächen waren weiß → getönt; danach hoben sie
+ * sich noch nicht gut genug ab): Fläche deutlich in der Primärfarbe getönt, 2-px-Rand,
+ * farbiger Hof um das Dropdown, tiefer Schatten — in beiden Farbschemata.
+ * KLASSENNAMEN: Select, MultiSelect, Autocomplete und TagsInput geben ihrem
+ * Dropdown den EIGENEN Namen (mantine-Select-dropdown …), nicht „Combobox" —
+ * bis 2026-11-28 griffen diese Regeln dort deshalb gar nicht.
+ */
+/*
+ * RAHMEN FÜR ALLE DROPDOWNS (2026-11-29,
+ * Anlass: Wähler „auswählen" für jünger/älter = Popover): auch
+ * Popover, HoverCard und ColorInput bekommen Rand, Hof und Schatten. Tönung
+ * und Innenabstand bleiben den LISTEN-Dropdowns vorbehalten — Popover tragen
+ * eigene Inhalte (Knöpfe in Typ-Farben, Felder) und setzen ihr Polster selbst.
+ */
+:is(.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown, .mantine-TagsInput-dropdown, .mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-HoverCard-dropdown, .mantine-ColorInput-dropdown) {
+    border: 2px solid var(--mantine-primary-color-filled) !important;
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--mantine-primary-color-filled) 28%, transparent),
+        0 18px 44px rgba(0, 0, 0, 0.38),
+        0 4px 10px rgba(0, 0, 0, 0.22) !important;
+}
+:is(.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown, .mantine-TagsInput-dropdown, .mantine-Menu-dropdown) {
+    padding: 4px !important;
+}
+/*
+ * KEIN SPRINGEN BEIM ERSTEN ÖFFNEN (2026-11-30: ein Dropdown sprang
+ * beim ersten Öffnen; gemessen in Chrome am Nachbau des Wählers
+ * „auswählen"): Mantine setzt ein Dropdown bis zur ersten Lage-Berechnung auf
+ * top 0 / left 0 — es stand ein Bild lang voll sichtbar links oben und sprang
+ * dann an seinen Platz (ab dem zweiten Öffnen kennt es die Lage schon). Solange
+ * es genau dort steht, bleibt es unsichtbar.
+ */
+:is(.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown, .mantine-TagsInput-dropdown, .mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-HoverCard-dropdown, .mantine-ColorInput-dropdown)[style*='top: 0px; left: 0px'] {
+    visibility: hidden !important;
+}
+[data-mantine-color-scheme='light'] :is(.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown, .mantine-TagsInput-dropdown, .mantine-Menu-dropdown) {
+    background: color-mix(in srgb, var(--mantine-primary-color-filled) 22%, #fff);
+}
+[data-mantine-color-scheme='dark'] :is(.mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown, .mantine-TagsInput-dropdown, .mantine-Menu-dropdown) {
+    background: color-mix(in srgb, var(--mantine-primary-color-filled) 22%, var(--mantine-color-dark-8));
+}
+/* Das geöffnete Feld selbst ist markiert (Select; MultiSelect über das innere Feld). */
+.mantine-Input-input[aria-expanded='true'],
+.mantine-Input-input:has([aria-expanded='true']) {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mantine-primary-color-filled) 45%, transparent);
+}
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-MultiSelect-option, .mantine-Autocomplete-option, .mantine-TagsInput-option) {
+    border-radius: 4px;
+}
+/* Zeile unter dem Zeiger: hebt sich von der getönten Fläche ab, Text bleibt lesbar. */
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-MultiSelect-option, .mantine-Autocomplete-option, .mantine-TagsInput-option)[data-combobox-selected],
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-MultiSelect-option, .mantine-Autocomplete-option, .mantine-TagsInput-option):hover {
+    background: var(--mantine-color-body);
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+}
+:is(.mantine-Combobox-option, .mantine-Select-option, .mantine-MultiSelect-option, .mantine-Autocomplete-option, .mantine-TagsInput-option)[data-checked] {
+    font-weight: 600;
+}
+
+/* Werkzeugleiste der Ansichten: Elemente behalten ihre Größe (ViewChrome.tsx). */
+.hma-view-toolbar > * {
+    flex-shrink: 0;
+}
+
+/* Info-Fenster der Ansichten (ViewChrome › ViewTopBar): Hinweise kompakt. */
+.hma-info-window .mantine-Alert-root {
+    padding: 4px 8px;
+    flex-shrink: 0;
+}
+.hma-info-window .mantine-Alert-icon {
+    margin-inline-end: 8px;
+}
+
+/*
+ * KONTRAST IM HELLEN MODUS (2026-11-18: beide
+ * Hintergründe waren weiß): Seitenhintergrund hellgrau, Karten/Papiere bleiben
+ * weiß (var(--mantine-color-body)) und bekommen einen kräftigeren Rand und
+ * einen leichten Schatten. Der dunkle Modus bleibt unverändert.
+ */
+:root[data-mantine-color-scheme='light'] {
+    --hma-app-bg: #eef1f5;
+}
+[data-mantine-color-scheme='light'] .mantine-AppShell-main {
+    background: var(--hma-app-bg);
+}
+[data-mantine-color-scheme='light'] .mantine-Card-root,
+[data-mantine-color-scheme='light'] .mantine-Paper-root[data-with-border] {
+    border-color: #d3d9e1;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+}
+
+/*
+ * BEWEGUNGSSTIL (2026-11-18, UX Punkt 8): gemeinsame Dauern und Kurven
+ * aller Übergänge — Gegenstück in JS: app/motion.ts (gemeinsam ändern).
+ * „Bewegung reduzieren“ des Systems schaltet Übergänge und Animationen ab.
+ */
+:root {
+    --hma-motion-fast: 150ms;
+    --hma-motion-base: 250ms;
+    --hma-motion-slow: 600ms;
+    --hma-ease: cubic-bezier(0.65, 0, 0.35, 1);
+    --hma-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/*
+ * EDITOR-DIALOG (2026-12-01): angesprungener Abschnitt blinkt kurz auf
+ * (`app/editorModal.ts › flashEditorSection` setzt das Attribut für 2,2 s).
+ */
+[data-editor-flash] {
+    animation: hmaEditorFlash 2.2s ease-out;
+}
+
+@keyframes hmaEditorFlash {
+    0%, 55% {
+        outline: 3px solid var(--mantine-color-orange-5);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 8px color-mix(in srgb, var(--mantine-color-orange-5) 25%, transparent);
+    }
+    100% {
+        outline: 3px solid transparent;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 8px transparent;
+    }
+}

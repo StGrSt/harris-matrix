@@ -1,0 +1,25 @@
+[package]
+name = "hma-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Harris Matrix — Layout-Engine (layer-engine) und Prüfbericht als ein WebAssembly-Modul für den Browser."
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+# cdylib: WebAssembly (.wasm); rlib: Beispiel-Programm `native` (Vergleich nativ gegen WebAssembly).
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Die Layout-Library liegt als Quelltext im Unterordner layer-engine.
+layer-engine = { path = "layer-engine" }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: Zahlen exakt wie JavaScript einlesen (Prüfbericht, s. src/audit.rs).
+serde_json = { version = "1", features = ["float_roundtrip"] }
+indexmap = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,186 @@
+/* Ziehen markierter Knoten in/aus Gruppen (2026-11-15). */
+
+/* Zielrahmen: wandernde Strichelung + atmende Füllung. */
+.targetFrame {
+    stroke-dasharray: 10 6;
+    animation: hmaDragAnts 0.7s linear infinite;
+}
+/* Grundwert steht AUSSERHALB der Animation: mit „Bewegung reduzieren" endet
+   sie sofort, und ohne Grundwert wäre die Fläche dann voll deckend (2026-11-29). */
+.targetFill {
+    fill-opacity: 0.07;
+    animation: hmaDragBreath 1.6s ease-in-out infinite;
+}
+/* Ziel-Band: große Fläche, darum noch zurückhaltender. */
+.bandFill {
+    fill-opacity: 0.05;
+    animation: hmaDragBreathSoft 1.6s ease-in-out infinite;
+}
+/* Rahmen, den die Knoten verlassen. */
+.sourceFrame {
+    stroke-dasharray: 4 5;
+    animation: hmaDragAnts 1.2s linear infinite reverse;
+}
+/* Leine vom Ursprungsknoten zum Zeiger. */
+.tether {
+    stroke-dasharray: 3 5;
+    animation: hmaDragAnts 0.9s linear infinite;
+}
+/* Ursprungsknoten während des Ziehens. */
+.ghostNode {
+    opacity: 0.45;
+}
+
+@keyframes hmaDragAnts {
+    to { stroke-dashoffset: -32; }
+}
+@keyframes hmaDragBreath {
+    0%, 100% { fill-opacity: 0.04; }
+    50% { fill-opacity: 0.11; }
+}
+@keyframes hmaDragBreathSoft {
+    0%, 100% { fill-opacity: 0.03; }
+    50% { fill-opacity: 0.08; }
+}
+
+/* Karte am Zeiger. */
+.card {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    transform-origin: 0 0;
+    transition: transform var(--hma-motion-fast) var(--hma-ease-out);
+    animation: hmaDragPop 160ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.cardStack {
+    position: relative;
+}
+.cardLayer {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: var(--mantine-color-body);
+    border: 1px solid var(--mantine-color-default-border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+.cardFace {
+    position: relative;
+    border-radius: 8px;
+    background: var(--mantine-color-body);
+    border: 1.5px solid var(--mantine-color-blue-6);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    padding: 6px 10px;
+    min-width: 120px;
+    max-width: 260px;
+}
+.count {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 11px;
+    background: var(--mantine-color-blue-6);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.chip {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    transition: background-color var(--hma-motion-fast) var(--hma-ease-out);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chipAdd { background: var(--mantine-color-teal-7); }
+.chipMove { background: var(--mantine-color-blue-7); }
+.chipRemove { background: var(--mantine-color-red-7); }
+.chipNone { background: var(--mantine-color-gray-6); }
+
+/* Name des Zielrahmens oben am Rahmen. */
+.targetLabel {
+    position: absolute;
+    pointer-events: none;
+    z-index: 25;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    transform: translateY(-100%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    animation: hmaDragPop 140ms ease-out;
+}
+
+@keyframes hmaDragPop {
+    from { opacity: 0; scale: 0.85; }
+    to { opacity: 1; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .targetFrame, .targetFill, .bandFill, .sourceFrame, .tether, .card, .targetLabel {
+        animation: none;
+    }
+    .card { transition: none; }
+}
+
+/* Ablage-Zone „Neue Gruppe" (2026-11-28): fester Platz unten mittig, sieht
+   aus wie ein leerer Gruppen-Rahmen in der Farbe der nächsten Gruppe. */
+.newZone {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 26;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 2px dashed var(--hma-zone-color);
+    color: var(--mantine-color-text);
+    background: color-mix(in srgb, var(--hma-zone-color) 10%, var(--mantine-color-body));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    transition: scale var(--hma-motion-fast) var(--hma-ease-out), background-color var(--hma-motion-fast) var(--hma-ease-out);
+    animation: hmaDragPop 160ms ease-out;
+}
+.newZoneOver {
+    scale: 1.06;
+    border-style: solid;
+    background: color-mix(in srgb, var(--hma-zone-color) 30%, var(--mantine-color-body));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--hma-zone-color) 30%, transparent), 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+.newZoneTitle {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.newZoneText {
+    font-size: 11px;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .newZone {
+        animation: none;
+        transition: none;
+    }
+}

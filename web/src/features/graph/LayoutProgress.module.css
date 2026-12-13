@@ -1,0 +1,102 @@
+/* Baustellen-Animation der Fortschritts-Anzeige (LayoutProgress.tsx):
+   ein Kran setzt die Knoten einer kleinen Harris-Matrix, zwei Bauarbeiter
+   hämmern. Zustand (welcher Knoten gerade hängt) kommt aus React; CSS
+   macht nur die weichen Übergänge und das Hämmern. */
+
+.scene {
+    display: block;
+    flex-shrink: 0;
+    width: 180px;
+    height: 108px;
+    overflow: visible;
+}
+
+.steel {
+    stroke: var(--mantine-color-dimmed);
+    stroke-width: 2;
+    stroke-linecap: round;
+    fill: none;
+}
+
+.ground {
+    stroke: var(--mantine-color-default-border);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.trolley {
+    fill: var(--mantine-color-dimmed);
+    transition: transform var(--hma-motion-base) var(--hma-ease);
+}
+
+.hook {
+    transition: transform var(--hma-motion-base) var(--hma-ease);
+}
+
+.cable {
+    stroke: var(--mantine-color-dimmed);
+    stroke-width: 1;
+}
+
+.node {
+    fill: var(--mantine-color-blue-6);
+    stroke: var(--mantine-color-blue-8);
+    stroke-width: 1;
+    transition: opacity var(--hma-motion-base) var(--hma-ease);
+}
+
+.nodeHidden {
+    opacity: 0;
+}
+
+.edge {
+    stroke: var(--mantine-color-dimmed);
+    stroke-width: 1.5;
+    fill: none;
+    stroke-linecap: square;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset var(--hma-motion-base) var(--hma-ease-out), opacity var(--hma-motion-base);
+}
+
+.edgeHidden {
+    stroke-dashoffset: 1;
+    opacity: 0;
+}
+
+.worker {
+    stroke: var(--mantine-color-text);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    fill: none;
+}
+
+.helmet {
+    fill: var(--mantine-color-yellow-5);
+    stroke: none;
+}
+
+.arm {
+    transform-box: view-box;
+    animation: hammer 0.55s ease-in-out infinite alternate;
+}
+
+.armMirror {
+    animation-name: hammerMirror;
+    animation-delay: 0.27s;
+}
+
+@keyframes hammer {
+    from { transform: rotate(-45deg); }
+    to { transform: rotate(15deg); }
+}
+
+@keyframes hammerMirror {
+    from { transform: rotate(45deg); }
+    to { transform: rotate(-15deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arm { animation: none; }
+    .trolley, .hook, .node, .edge { transition: none; }
+}

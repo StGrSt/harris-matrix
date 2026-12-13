@@ -1,0 +1,18 @@
+// Lokales Expo-Modul „HmaRules" (Pilot 2026-12-09): reicht Aufrufe an die
+// native Bibliothek libhma_rules.so durch (Rust, Quelle ../../../../rules,
+// gebaut von rules/build.ps1 -Android nach src/main/jniLibs/<abi>/).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.hma'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.hmarules"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}

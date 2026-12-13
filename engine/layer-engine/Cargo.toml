@@ -1,0 +1,13 @@
+[package]
+name = "layer-engine"
+version = "4.18.0"
+edition = "2021"
+description = "Layout-Engine für Harris-Matrizen: Sugiyama-Verfahren mit Perioden-Bändern, Gruppen-Rahmen, Zeitgleich-Klassen, gemergtem Kantenrouting und Regelprüfung."
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: Zahlen korrekt gerundet einlesen (sonst 1-ulp-Abweichungen bei 17-stelligen Zahlen).
+serde_json = { version = "1", features = ["float_roundtrip"] }
+indexmap = { version = "2", features = ["serde"] }

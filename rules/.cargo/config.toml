@@ -1,0 +1,8 @@
+# Android ab Version 15 kann Geräte mit 16-KB-Speicherseiten haben; eine
+# Bibliothek mit 4-KB-Ausrichtung lädt dort nicht. Betrifft nur die
+# 64-Bit-Ziele. Der Linker (NDK-clang) kommt aus rules/build.ps1.
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]

@@ -1,0 +1,143 @@
+/*
+ * SU-KNÖPFE DER WÄHLER (2026-12-01: das Laden des Auswahlfensters dauerte
+ * sehr lang): schlichte <button> statt Mantine-Button — ein Wähler trägt bis zu
+ * 1000 Knöpfe, und der Mantine-Knopf kostete beim Aufbau ein Vielfaches
+ * (gemessen: 1000 Knöpfe ≈ 0,3 s bis zum ersten Bild). Aussehen wie die
+ * Mantine-Größe „xs"; Farben über `data-tone`:
+ *   member    blau gefüllt   (zugeordnet / direkt verknüpft)
+ *   blocked   rot getönt     (die Prüfung lehnt ab)
+ *   conflict  orange getönt  (Kreis über eine Zeitgleich-Klasse)
+ *   elsewhere gelb getönt    (anderswo zugeordnet / redundant)
+ *   new       gestrichelt    (Nummer, die es noch nicht gibt)
+ */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+/* Breiter Wähler (jünger/älter): ab der Mantine-Stufe „sm" zehn Spalten. */
+@media (min-width: 48em) {
+    .gridWide {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+}
+
+.btn {
+    height: 30px;
+    padding: 0 4px;
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-default);
+    background: var(--mantine-color-default);
+    color: var(--mantine-color-default-color);
+    font-family: inherit;
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    user-select: none;
+}
+
+.btn:hover {
+    background: var(--mantine-color-default-hover);
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+}
+
+.btn[data-tone='member'] {
+    border-color: transparent;
+    background: var(--mantine-color-blue-filled);
+    color: var(--mantine-color-white);
+}
+
+.btn[data-tone='member']:hover {
+    background: var(--mantine-color-blue-filled-hover);
+}
+
+.btn[data-tone='blocked'] {
+    border-color: transparent;
+    background: var(--mantine-color-red-light);
+    color: var(--mantine-color-red-light-color);
+}
+
+.btn[data-tone='blocked']:hover {
+    background: var(--mantine-color-red-light-hover);
+}
+
+.btn[data-tone='conflict'] {
+    border-color: transparent;
+    background: var(--mantine-color-orange-light);
+    color: var(--mantine-color-orange-light-color);
+}
+
+.btn[data-tone='conflict']:hover {
+    background: var(--mantine-color-orange-light-hover);
+}
+
+.btn[data-tone='elsewhere'] {
+    border-color: transparent;
+    background: var(--mantine-color-yellow-light);
+    color: var(--mantine-color-yellow-light-color);
+}
+
+.btn[data-tone='elsewhere']:hover {
+    background: var(--mantine-color-yellow-light-hover);
+}
+
+.btn[data-tone='new'] {
+    border-style: dashed;
+    color: var(--mantine-color-dimmed);
+}
+
+/* Legenden-Punkt zu „new": gestrichelter Ring in der Größe der Farbpunkte. */
+.legendNew {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1px dashed var(--mantine-color-dimmed);
+    border-radius: 50%;
+}
+
+/* Laufende Prüfung: schmaler wandernder Balken über dem Raster. */
+.checking {
+    position: relative;
+    height: 3px;
+    margin-bottom: 6px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--mantine-primary-color-filled) 18%, transparent);
+}
+
+.checking::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 40%;
+    border-radius: 2px;
+    background: var(--mantine-primary-color-filled);
+    animation: suPickChecking 1.1s ease-in-out infinite;
+}
+
+/* Platzhalter derselben Höhe, damit das Fenster beim Ende der Prüfung nicht springt. */
+.idle {
+    height: 3px;
+    margin-bottom: 6px;
+}
+
+@keyframes suPickChecking {
+    from { left: -40%; }
+    to { left: 100%; }
+}
