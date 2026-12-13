@@ -12,8 +12,9 @@
  * `vorlagen` ist der Platz für WIEDERVERWENDBARES über Projekte hinweg:
  * `gespeichert` sind die Vorlagen des Dialogs „Vorlagen…" (Perioden,
  * Attribute, Typen — seit 2026-12-13 hier statt auf einem Server,
- * `templateStore.ts`); `suTypes` ist nur noch Altbestand; `perioden` und
- * `gruppen` sind als Struktur vorgesehen, aber ohne Oberfläche.
+ * `templateStore.ts`); `parameter` sind die eigenen Parametermasken des
+ * Graph-Screens (`presetStore.ts`); `suTypes` ist nur noch Altbestand;
+ * `perioden` und `gruppen` sind als Struktur vorgesehen, aber ohne Oberfläche.
  *
  * Der Inhalt ist NICHT vertrauenswürdig — der Nutzer kann die Datei von Hand
  * bearbeiten oder eine fremde hineinlegen. Alles läuft deshalb durch
@@ -74,6 +75,15 @@ export interface StoredTemplate {
     updatedAt: string;
 }
 
+/**
+ * Eigene Parametermaske des Graph-Screens. Hier nur die Hülle: welche
+ * Parameter es gibt und welche Werte gelten, prüft der Graph-Screen beim Lesen.
+ */
+export interface StoredLayoutPreset {
+    name: string;
+    params: Record<string, string | number | boolean>;
+}
+
 export interface SettingsTemplates {
     /** Altbestand des früher app-weiten Typen-Menüs (für Projekte ohne `suTypes`). */
     suTypes?: SuTypeDef[];
@@ -81,6 +91,8 @@ export interface SettingsTemplates {
     gruppen?: GroupTemplate[];
     /** Vorlagen des Dialogs „Vorlagen…" (2026-12-13). */
     gespeichert?: StoredTemplate[];
+    /** Eigene Parametermasken des Graph-Screens. */
+    parameter?: StoredLayoutPreset[];
 }
 
 export interface AppSettingsFile {
@@ -108,6 +120,8 @@ export const MAX_TYPES = 200;
 const MAX_SUBTYPES = 200;
 const MAX_TEMPLATES = 50;
 const MAX_STORED_TEMPLATES = 300;
+const MAX_LAYOUT_PRESETS = 100;
+const MAX_PRESET_PARAMS = 200;
 const TEMPLATE_KINDS: readonly TemplateKind[] = ['periods', 'attributes', 'suTypes'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -206,6 +220,33 @@ export function cleanStoredTemplates(raw: unknown): StoredTemplate[] {
     return out;
 }
 
+/**
+ * Liste eigener Parametermasken bereinigen (Einstellungs-Datei UND localStorage):
+ * Name, Mengengrenzen, nur einfache Werte; je Name nur ein Eintrag.
+ */
+export function cleanLayoutPresets(raw: unknown): StoredLayoutPreset[] {
+    if (!Array.isArray(raw)) return [];
+    const out: StoredLayoutPreset[] = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+        if (out.length >= MAX_LAYOUT_PRESETS) break;
+        if (!item || typeof item !== 'object') continue;
+        const r = item as Record<string, unknown>;
+        const name = str(r.name);
+        if (!name || seen.has(name.toLowerCase())) continue;
+        if (!r.params || typeof r.params !== 'object' || Array.isArray(r.params)) continue;
+        const params: Record<string, string | number | boolean> = {};
+        for (const [k, v] of Object.entries(r.params).slice(0, MAX_PRESET_PARAMS)) {
+            if (k === '__proto__') continue;
+            if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) params[k] = v;
+            else if (typeof v === 'string' && v.length <= MAX_NAME_LEN) params[k] = v;
+        }
+        seen.add(name.toLowerCase());
+        out.push({ name, params });
+    }
+    return out;
+}
+
 export function sanitizeSettings(raw: unknown): AppSettingsFile {
     const out = emptySettings();
     if (!raw || typeof raw !== 'object') return out;
@@ -239,6 +280,9 @@ export function sanitizeSettings(raw: unknown): AppSettingsFile {
 
     const gespeichert = cleanStoredTemplates(v.gespeichert);
     if (gespeichert.length) out.vorlagen.gespeichert = gespeichert;
+
+    const parameter = cleanLayoutPresets(v.parameter);
+    if (parameter.length) out.vorlagen.parameter = parameter;
 
     const at = str(r.updatedAt, 40);
     if (at) out.updatedAt = at;

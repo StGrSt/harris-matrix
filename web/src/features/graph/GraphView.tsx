@@ -14,7 +14,7 @@ import { useLocalStorage } from '@mantine/hooks';
 import { MOTION_EASE_OUT, MOTION_MS, easeInOutCubic } from '../../app/motion';
 import { notifications } from '@mantine/notifications';
 import { IconAdjustments, IconArrowRight, IconArrowsLeftRight, IconArrowsVertical, IconBinaryTree, IconChevronDown, IconChevronRight, IconCube, IconDeviceFloppy, IconEqual, IconFileExport, IconLink, IconMap, IconPlus, IconRefresh, IconTrash, IconX } from '@tabler/icons-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -73,7 +73,8 @@ import { DEFAULT_LAYOUT_OPTIONS, type LayoutOptions } from './layout/layoutEngin
 import { LayoutProgress } from './LayoutProgress';
 import { layoutSusView, withLiveColors, withLiveSameAsLabels } from './layout/liveColors';
 import { describePendingChanges, diffLayoutData, pendingMarks, type PendingChange, type PendingData, type PendingMark } from './layout/pendingChanges';
-import { BUILT_IN_PRESETS, PRESET_NAME_MAX_LEN, PRESET_STORAGE_KEY, applyPreset, isBuiltInPresetName, matchingPresetName, presetLabel, presetParamsOf, sanitizeUserPresets, type LayoutPreset } from './layout/layoutPresets';
+import { BUILT_IN_PRESETS, PRESET_NAME_MAX_LEN, applyPreset, isBuiltInPresetName, matchingPresetName, presetLabel, presetParamsOf, sanitizeUserPresets, type LayoutPreset } from './layout/layoutPresets';
+import { getLayoutPresets, saveLayoutPresets, subscribeLayoutPresets } from '../../state/fs/presetStore';
 import { DEFAULT_RENDER_CONFIG, edgeStrokeColor, edgeStrokeHex, getCurrentRenderConfig, setCurrentRenderConfig, type RenderConfig } from './layout/renderConfig';
 import { GROUP_LABEL_BAND, GROUP_LABEL_FONT, GROUP_LABEL_PAD, fitLabel, fittedFontSize } from './layout/nodeLabel';
 import type { HarrisLayout, PeriodBand, PlacedNode } from './layout/types';
@@ -2380,7 +2381,12 @@ function ZoomableCanvas({
             const onNode = layout.nodes.some(n => wx >= n.x && wx <= n.x + n.width && wy >= n.y && wy <= n.y + n.height);
             const gid = onNode ? null : groupHandleAtPoint(layout, wx, wy, GROUP_LABEL_BAND, isDropTarget);
             if (gid) {
-                startNodeDrag(e, rect, gid);
+                // Ist die gefasste Gruppe GANZ MARKIERT, wird die Markierung
+                // gezogen (mehrere markierte Gruppen zusammen, auch auf die
+                // Zone „Neue Gruppe") — sonst nur diese Gruppe.
+                const members = groupMemberIds(gid);
+                const marked = members.length > 0 && members.every(id => selectedIds.has(id));
+                startNodeDrag(e, rect, marked ? undefined : gid, undefined, marked);
                 return;
             }
         }
@@ -2463,7 +2469,7 @@ function ZoomableCanvas({
         }
     }
 
-    function startNodeDrag(e: React.MouseEvent, rect: DOMRect, dragGroupId?: string, dragIds?: string[]) {
+    function startNodeDrag(e: React.MouseEvent, rect: DOMRect, dragGroupId?: string, dragIds?: string[], markedHandle = false) {
         stopFly();
         setMenu(null);
         const direct = directGroupMap(allGroups);
@@ -2489,6 +2495,12 @@ function ZoomableCanvas({
                 .map(g => ({ id: g.id, name: g.name, memberIds: groupMemberIds(g.id) }))
                 .filter(g => g.memberIds.length > 0 && g.memberIds.every(id => inDrag.has(id)));
             whole = full.filter(g => !full.some(o => o.id !== g.id && groupSubtree(allGroups, o.id).has(g.id)));
+        } else if (markedHandle) {
+            // Am Rahmen-Griff einer ganz markierten Gruppe gefasst: die
+            // Markierung ist die Last; Ziel keine der markierten Gruppen und
+            // keine ihrer Untergruppen (wie beim Rahmen-Griff).
+            const own = new Set(whole.flatMap(g => [...groupSubtree(allGroups, g.id)]));
+            eligible = rootId => isDropTarget(rootId) && !own.has(rootId);
         }
         let selectedOnStart = false;
         const start = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -2502,20 +2514,20 @@ function ZoomableCanvas({
         let plan: GroupDropPlan | null = null;
         // PERIODE PER ABLAGE (2026-11-28): das tiefste Band unter dem Zeiger wird
         // zugewiesen — nur beim Ziehen der Markierung, nicht beim Rahmen-Griff.
-        const periodsOn = !dragGroupId && layout.periodBands.some(b => b.kind === 'period');
+        const periodsOn = !dragGroupId && !markedHandle && layout.periodBands.some(b => b.kind === 'period');
         let period: PeriodDropPlan | null = null;
         let band: PeriodBand | null = null;
         // ZEITGLEICH PER ABLAGE (2026-11-29): Verbinder unter dem Zeiger = Beitritt,
         // Klasse räumlich verlassen = Austritt — nur beim Ziehen der Markierung.
-        const classesOn = !dragGroupId && (layout.contemporaryLinks ?? []).some(l => l.memberIds && l.height !== undefined);
+        const classesOn = !dragGroupId && !markedHandle && (layout.contemporaryLinks ?? []).some(l => l.memberIds && l.height !== undefined);
         let cls: ClassDropPlan | null = null;
         // GRUPPENPHASE PER ABLAGE (2026-11-29): Band der Zielgruppe (oder einer
         // Muttergruppe) unter dem Zeiger; im Rahmen ohne Band = Gruppenphase lösen.
         const drawnPhases = new Set((layout.groupPhaseBands ?? []).map(b => b.id));
-        const phasesOn = !dragGroupId && drawnPhases.size > 0;
+        const phasesOn = !dragGroupId && !markedHandle && drawnPhases.size > 0;
         let phase: PhaseDropPlan | null = null;
         // ZONE „NEUE GRUPPE" (2026-11-28; seit 2026-12-01 auch bei EINEM Knoten);
-        // nicht beim Rahmen-Griff.
+        // nicht beim Rahmen-Griff einer NICHT markierten Gruppe.
         const zoneOn = !dragGroupId && ids.length > 0;
         let overZone = false;
         const evaluate = () => {
@@ -6219,18 +6231,15 @@ function OptionsPanel({
     });
 
     // ── Parameter-Presets (2026-09-14) ───────────────────────────────────
-    // Eingebaute + eigene (localStorage, app-weit). Ein Preset setzt nur die
+    // Eingebaute + eigene (app-weit: Browser + Einstellungs-Datei des
+    // Arbeitsordners, `presetStore.ts`). Ein Preset setzt nur die
     // Engine-Parameter (Daten-Schalter bleiben) und wird wie jede Änderung
     // erst mit „Neu berechnen" übernommen. Die Auswahl zeigt das Preset, dem
     // die aktuellen Parameter EXAKT entsprechen — sonst „eigene Werte".
-    const [userPresets, setUserPresets] = useLocalStorage<LayoutPreset[]>({
-        key: PRESET_STORAGE_KEY,
-        defaultValue: [],
-        getInitialValueInEffect: false,
-        deserialize: v => {
-            try { return sanitizeUserPresets(JSON.parse(v ?? '[]')); } catch { return []; }
-        },
-    });
+    const storedPresets = useSyncExternalStore(subscribeLayoutPresets, getLayoutPresets);
+    const userPresets = useMemo(() => sanitizeUserPresets(storedPresets), [storedPresets]);
+    const setUserPresets = (all: LayoutPreset[]) =>
+        saveLayoutPresets(all.map(p => ({ name: p.name, params: { ...p.params } })));
     const allPresets = useMemo(() => [...BUILT_IN_PRESETS, ...userPresets], [userPresets]);
     const activePreset = matchingPresetName(layoutOptions, allPresets);
     const activeIsUser = activePreset !== null && userPresets.some(p => p.name === activePreset);

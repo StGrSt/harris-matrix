@@ -61,10 +61,12 @@ import {
     sanitizeSettings,
     serializeSettings,
     type AppSettingsFile,
+    type StoredLayoutPreset,
     type StoredTemplate,
     type UiSettings,
 } from './settingsFile';
 import { getAllTemplates, mergeTemplates, onTemplatesChanged } from './templateStore';
+import { getLayoutPresets, mergeLayoutPresets, onLayoutPresetsChanged } from './presetStore';
 import { THEME_STORAGE_KEY } from '../../app/themes';
 import { applyLanguage, getLanguage, i18n, LANGUAGE_STORAGE_KEY, type Language } from '../../i18n';
 
@@ -100,6 +102,15 @@ function setStoredTemplates(all: StoredTemplate[]): void {
 }
 onTemplatesChanged(all => {
     setStoredTemplates(all);
+    scheduleSettingsWrite();
+});
+
+/** Parametermasken des Graph-Screens (`presetStore.ts`): jede Änderung auch in die Einstellungs-Datei. */
+function setStoredPresets(all: StoredLayoutPreset[]): void {
+    settings = { ...settings, vorlagen: { ...settings.vorlagen, parameter: all } };
+}
+onLayoutPresetsChanged(all => {
+    setStoredPresets(all);
     scheduleSettingsWrite();
 });
 
@@ -157,8 +168,9 @@ export function setProjectsSortPreference(sort: string): void {
 /**
  * Einstellungen aus dem Ordner übernehmen. Die DATEI GEWINNT — sie ist der
  * haltbare Stand; localStorage kann von einem anderen Browser-Profil stammen
- * oder gelöscht worden sein. Ausnahme Vorlagen: beide Bestände werden vereint
- * (eine ohne Ordner gespeicherte Vorlage soll nicht verschwinden).
+ * oder gelöscht worden sein. Ausnahme Vorlagen und Parametermasken: beide
+ * Bestände werden vereint (was ohne Ordner gespeichert wurde, soll nicht
+ * verschwinden).
  */
 async function applySettingsFromFolder(): Promise<void> {
     const text = await readSettingsText();
@@ -168,6 +180,7 @@ async function applySettingsFromFolder(): Promise<void> {
         settings = emptySettings();
         settings.ui = readUiFromLocalStorage();
         setStoredTemplates(getAllTemplates());
+        setStoredPresets(getLayoutPresets());
         scheduleSettingsWrite();
         return;
     }
@@ -176,6 +189,7 @@ async function applySettingsFromFolder(): Promise<void> {
     } catch {
         settings = emptySettings();
         setStoredTemplates(getAllTemplates());
+        setStoredPresets(getLayoutPresets());
         notifications.show({
             color: 'yellow',
             title: i18n.t('app:fs.settingsUnreadableTitle'),
@@ -199,6 +213,12 @@ async function applySettingsFromFolder(): Promise<void> {
     const merged = mergeTemplates(fromFile);
     if (JSON.stringify(merged) !== JSON.stringify(fromFile)) {
         setStoredTemplates(merged);
+        scheduleSettingsWrite();
+    }
+    const presetsFromFile = settings.vorlagen.parameter ?? [];
+    const mergedPresets = mergeLayoutPresets(presetsFromFile);
+    if (mergedPresets.length !== presetsFromFile.length) {
+        setStoredPresets(mergedPresets);
         scheduleSettingsWrite();
     }
 }

@@ -11,8 +11,9 @@
  * und schnell" (Parameter der Library-Demo
  * vom 2026-09-14, Gross2000, 338 s) und „testAufwärts"
  * (2026-09-18). Eigene Presets
- * liegen app-weit in localStorage (`hma-layout-presets`, wie `hma-theme`)
- * — kein Projekt-Datum. Beim Lesen wird gegen die bekannten Schlüssel und
+ * liegen app-weit im Browser und in der Einstellungs-Datei des Arbeitsordners
+ * (`state/fs/presetStore.ts`) — kein Projekt-Datum. Beim Lesen wird gegen die
+ * bekannten Schlüssel und
  * Typen bereinigt (unbekannte Schlüssel fallen weg, falsche Typen nehmen
  * den Default).
  *
@@ -22,7 +23,6 @@
 import { DEFAULT_LAYOUT_OPTIONS, type LayoutOptions } from './layoutEngine';
 import { i18n } from '../../../i18n';
 
-export const PRESET_STORAGE_KEY = 'hma-layout-presets';
 export const PRESET_NAME_MAX_LEN = 40;
 
 const DATA_KEYS = ['periodBands', 'showUnconnectedSus'] as const;
