@@ -44,6 +44,8 @@ import { computeRedundantEdgeIds } from '../../state/utils/graphValidation';
 import { collapseSameAs } from '../../state/utils/sameAs';
 import { computeAdjacencySvd } from '../../state/utils/svd';
 
+/** Grafiken füllen die Karte nur bis zu dieser Breite (sonst werden sie auf breiten Fenstern sehr groß). */
+const CHART_STYLE = { maxWidth: 900, display: 'block' } as const;
 const BAR_FILL = 'var(--mantine-color-indigo-5)';
 const AXIS_COLOR = 'var(--mantine-color-default-border)';
 const TEXT_MUTED = 'var(--mantine-color-dimmed)';
@@ -76,7 +78,7 @@ function WidthProfileChart({ profile }: { profile: number[] }) {
     const barMax = width - labelW - 40;
     const height = profile.length * rowH + 4;
     return (
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img"
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={CHART_STYLE} role="img"
             aria-label={t('chart.widthAria')}>
             {profile.map((count, level) => {
                 const w = Math.max(count > 0 ? 2 : 0, (count / max) * barMax);
@@ -113,7 +115,7 @@ function ScreeChart({ values }: { values: number[] }) {
     const max = Math.max(1e-9, ...values);
     const barW = Math.min(28, (width - marginL - 8) / values.length - 2);
     return (
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img"
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={CHART_STYLE} role="img"
             aria-label={t('chart.screeAria')}>
             {values.map((sv, i) => {
                 const h = Math.max(1, (sv / max) * (height - marginB - 8));
@@ -194,7 +196,7 @@ function HubAuthorityScatter({ points }: { points: ScatterPoint[] }) {
     }
 
     return (
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img"
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={CHART_STYLE} role="img"
             aria-label={t('chart.scatterAria')}>
             <line x1={marginL} y1={height - marginB} x2={width - 8} y2={height - marginB}
                 stroke={AXIS_COLOR} strokeWidth={1} />

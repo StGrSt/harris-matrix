@@ -5,7 +5,7 @@ verwendet **denselben State wie die Web-App**: Redux-Slices, Thunks,
 Validierung, Typen und i18n kommen unverändert aus `../web/src`
 (Alias `@hma/*`, s. `metro.config.js`). Nichts davon ist kopiert.
 
-Die App arbeitet **ohne Netz und ohne Konto**: Projekte liegen auf dem Gerät
+Die App arbeitet **ohne Konto und ohne eigenen Server**: Projekte liegen auf dem Gerät
 (Ablage der App, `hma-projects/<id>.json`) und wandern als **Austauschdatei**
 (`<Name>.hma.json`, dasselbe Format wie „Speichern"/„Öffnen" der Web-App)
 zwischen Handy und Desktop — in beide Richtungen:
@@ -43,6 +43,10 @@ direkt aufs Handy installieren, ohne Expo-Konto:
 Danach kommen Code-Änderungen wie bei Expo Go live über Metro (`npx expo start`,
 in der installierten App verbinden). Neu bauen nur, wenn ein natives Modul
 dazukommt oder wegfällt oder `app.json`-Plugins sich ändern.
+
+Die Sprachsteuerung nutzt den Spracherkennungsdienst des Geräts (meist den von
+Google). Dieser Dienst kann das Gesprochene auf eigenen Servern verarbeiten; er
+läuft nur, solange die Sprachsteuerung eingeschaltet ist.
 
 Prüfen ohne Gerät: `npx tsc --noEmit` (Typen), `npx expo lint` und
 `npx expo export --platform android --output-dir <tmp>` (Metro-Bündel).

@@ -41,7 +41,12 @@ It runs entirely on your own device: no account, no server, no subscription.
 ## Your data stays with you
 
 Projects are stored in a working folder you choose on your own disk. There is
-no server behind the application, so nothing is uploaded anywhere.
+no server behind the application, so your project data is not uploaded anywhere.
+
+One exception: voice input in the Android app uses the speech recognition
+service of the device, on most phones the one from Google. That service may
+process what you say on its own servers. It only runs while you have voice
+input switched on; if you do not want that, do not use voice input.
 
 ## Getting started
 
